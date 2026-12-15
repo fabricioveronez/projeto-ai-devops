@@ -79,14 +79,14 @@ existe no registry. Não há rebuild nem reversão de commit.
 | SEC-001 | todos | repositório do projeto | leitura | identidade própria da pipeline |
 | SEC-002 | publicar | Docker Hub, repositório `fabricioveronez/encontros-tech` | leitura e escrita de imagens | estática — token de acesso da conta pessoal, permissão Read & Write; em conta pessoal o token vale para todos os repositórios da conta e não pode ser restrito a um só (docs Docker, *Access token reference*, consultado em 2026-12-15) |
 | SEC-003 | empacotar | Docker Hub (download das imagens base) | leitura pública | a mesma credencial de SEC-002, usada para autenticar o download: o limite anônimo é de 100 downloads a cada 6 h por IP e IPs de execução de CI são compartilhados (TRD; docs Docker) |
-| SEC-004 | implantar | cluster DOKS (namespace `encontros-tech`) | aplicar os manifests da aplicação e acompanhar o rollout | estática — token de API da DigitalOcean com escopo personalizado, com prazo de validade; dele se obtém, a cada execução, uma credencial do cluster de curta duração (API DigitalOcean, `kubeconfig` com `expiry_seconds`, consultado em 2026-12-15). A DigitalOcean não oferece identidade federada para pipelines externas (só SSO para pessoas) e, dentro do cluster, as permissões seguem o papel no time, não os escopos do token (release notes DOKS, abr/2024) |
+| SEC-004 | implantar | cluster DOKS (namespace `encontros-tech`) | aplicar os manifests da aplicação e acompanhar o rollout | estática — kubeconfig do cluster, gravado pelo usuário no cofre de segredos do ambiente (decisão de 2026-12-15, no lugar do token de API da DigitalOcean). O conteúdo é de responsabilidade do usuário; se for o kubeconfig emitido pela DigitalOcean, ele tem validade (7 dias por padrão) e carrega as permissões do usuário no time (acesso ao cluster inteiro). Rotação e renovação são manuais |
 
 A pipeline **não** acessa o banco nem lê ou cria as credenciais dele: o Secret
 `encontros-tech-secrets` (`DATABASE_URL`, `SECRET_KEY`) é criado no provisionamento, fora da
 pipeline (TRD, ADR 002).
 
-**Segredos:** os tokens de SEC-002 e SEC-004 ficam no cofre de segredos da plataforma de CI e nunca
-aparecem em log, artefato ou imagem. A credencial do cluster existe só durante a execução.
+**Segredos:** o token de SEC-002 e o kubeconfig de SEC-004 ficam no cofre de segredos da plataforma de CI
+(o kubeconfig, restrito ao ambiente) e nunca aparecem em log, artefato ou imagem.
 
 ---
 
@@ -114,11 +114,8 @@ aparecem em log, artefato ou imagem. A credencial do cluster existe só durante 
 
 ## Pendências
 
-- Linter do Python não configurado no projeto: escolher e configurar, e registrar no TRD
-  (Padrões → Estilo de código). Destrava GATE-002.
 - [premissa] Rollback por disparo manual do Deploy informando um commit anterior — se o rollback
   for outro (ex.: só manual fora da pipeline), muda a Seção 4 e o disparo manual da Seção 1.
 - [premissa] Regras de concorrência da Seção 6 — se deploys puderem ser cancelados, o cluster pode
   ficar com rollout pela metade.
-- Manifests (`k8s/deployment.yaml`) e `compose.yaml` fixam a tag `0.1.0`: a implementação precisa
-  implantar a tag do commit em vez dela.
+- SEC-004 com kubeconfig estático: se ele vencer, o Deploy falha até o secret ser regravado.
