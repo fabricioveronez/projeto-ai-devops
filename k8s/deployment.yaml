@@ -10,7 +10,7 @@ metadata:
     app.kubernetes.io/part-of: encontros-tech
     app.kubernetes.io/managed-by: kubectl
 spec:
-  replicas: 2
+  replicas: 5
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
