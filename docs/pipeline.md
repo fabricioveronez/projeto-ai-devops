@@ -55,7 +55,7 @@ flowchart LR
 | GATE-001 | empacotar | todos os testes unitários do projeto passam | pipeline para; nada é construído nem publicado | nenhum |
 | GATE-002 | empacotar | código Python passa no linter adotado pelo projeto, sem erros | pipeline para; nada é publicado | nenhum |
 | GATE-003 | empacotar | Dockerfile passa na análise estática sem erros; manifests de `k8s/` são válidos contra o esquema da versão do cluster (Kubernetes 1.37) | pipeline para; nada é publicado nem implantado | nenhum |
-| GATE-004 | verificar | rollout concluído com 2 de 2 réplicas prontas na versão nova, dentro de um prazo definido pela implementação | deploy falha; a estratégia de atualização mantém a versão anterior servindo (nenhuma réplica antiga sai antes da nova ficar pronta) | nenhum |
+| GATE-004 | verificar | rollout concluído com todas as réplicas desejadas (pelo menos uma) prontas, disponíveis e na versão nova, dentro de um prazo definido pela implementação | deploy falha; a estratégia de atualização mantém a versão anterior servindo (nenhuma réplica antiga sai antes da nova ficar pronta) | nenhum |
 
 ---
 
@@ -107,7 +107,7 @@ pipeline (TRD, ADR 002).
 | ID | Pipeline | Critério verificável | Como verificar |
 |---|---|---|---|
 | REQ-001 | CI | imagem `docker.io/fabricioveronez/encontros-tech:<sha-do-commit>` existe no Docker Hub | consultar o registry pela tag |
-| REQ-002 | Deploy | o Deployment `encontros-tech` roda a imagem do commit com 2 de 2 réplicas prontas | consultar o Deployment no cluster e conferir a imagem e as réplicas prontas |
+| REQ-002 | Deploy | o Deployment `encontros-tech` roda a imagem do commit com todas as réplicas desejadas prontas, atualizadas e disponíveis | consultar o Deployment no cluster e comparar os contadores de status com `spec.replicas` |
 | REQ-003 | Deploy | o IP público do Load Balancer responde HTTP 200 em `/` e em `/api/events/` | requisição HTTP ao IP do Service `encontros-tech` |
 
 ---

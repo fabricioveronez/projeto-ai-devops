@@ -79,16 +79,20 @@ jobs:
           pull-images: false
           timeout: 5m
 
-      # GATE-004 / REQ-002: 2 de 2 réplicas prontas rodando a imagem do commit
+      # GATE-004 / REQ-002: todas as réplicas desejadas estão disponíveis na versão nova.
       - name: Conferir o Deployment
         id: conferir
         run: |
-          imagem=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o jsonpath='{.spec.template.spec.containers[0].image}')
-          prontas=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o jsonpath='{.status.readyReplicas}')
-          atualizadas=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o jsonpath='{.status.updatedReplicas}')
-          echo "imagem=$imagem prontas=$prontas atualizadas=$atualizadas"
+          estado=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o 'jsonpath={.spec.template.spec.containers[0].image}{"|"}{.spec.replicas}{"|"}{.status.readyReplicas}{"|"}{.status.updatedReplicas}{"|"}{.status.availableReplicas}{"|"}{.status.replicas}{"|"}{.metadata.generation}{"|"}{.status.observedGeneration}')
+          IFS='|' read -r imagem desejadas prontas atualizadas disponiveis total geracao observada <<< "$estado"
+          echo "imagem=$imagem desejadas=$desejadas prontas=$prontas atualizadas=$atualizadas disponíveis=$disponiveis total=$total"
           [[ "$imagem" == "$IMAGEM:$SHA" ]] || { echo "::error::Deployment com imagem $imagem"; exit 1; }
-          [[ "$prontas" == "2" && "$atualizadas" == "2" ]] || { echo "::error::réplicas prontas/atualizadas: $prontas/$atualizadas (esperado 2/2)"; exit 1; }
+          [[ "$desejadas" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Deployment deve pedir ao menos uma réplica"; exit 1; }
+          [[ -n "$geracao" && "$observada" == "$geracao" ]] || { echo "::error::Status do Deployment ainda não reflete a geração atual ($observada/$geracao)"; exit 1; }
+          if [[ "$prontas" != "$desejadas" || "$atualizadas" != "$desejadas" || "$disponiveis" != "$desejadas" || "$total" != "$desejadas" ]]; then
+            echo "::error::Rollout incompleto: esperadas $desejadas réplicas prontas, atualizadas e disponíveis, sem réplicas antigas"
+            exit 1
+          fi
           lb_ip=$(kubectl -n "$NAMESPACE" get svc encontros-tech -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
           [[ -n "$lb_ip" ]] || { echo "::error::Service sem IP de Load Balancer"; exit 1; }
           echo "lb_ip=$lb_ip" >> "$GITHUB_OUTPUT"
