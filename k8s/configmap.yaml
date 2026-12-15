@@ -1,0 +1,19 @@
+# Configuração não sensível. DATABASE_URL e SECRET_KEY ficam no Secret
+# `encontros-tech-secrets`, criado no provisionamento (fora do repositório).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: encontros-tech-config
+  namespace: encontros-tech
+  labels:
+    app.kubernetes.io/name: encontros-tech
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: encontros-tech
+    app.kubernetes.io/managed-by: kubectl
+data:
+  APP_TITLE: "Encontros Tech"
+  DEBUG: "false"
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "simple"
+  SERVICE_NAME: "encontros-tech"
+  SERVICE_VERSION: "0.1.0"

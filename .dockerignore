@@ -1,0 +1,36 @@
+# VCS e ferramentas
+.git
+.gitignore
+.agents
+.claude
+.vscode
+.idea
+
+# ambientes e segredos
+.venv
+venv
+.env
+.env.*
+**/.env
+**/.env.*
+
+# artefatos Python
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# testes e documentação
+src/tests
+docs
+*.md
+api-requests.http
+skills-lock.json
+
+# artefatos Docker
+Dockerfile
+.dockerignore
+compose*.yaml

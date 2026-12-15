@@ -1,0 +1,17 @@
+# 2 réplicas: minAvailable 1 deixa drenar um nó por vez sem zerar a app
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: encontros-tech
+  namespace: encontros-tech
+  labels:
+    app.kubernetes.io/name: encontros-tech
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: encontros-tech
+    app.kubernetes.io/managed-by: kubectl
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: encontros-tech
+      app.kubernetes.io/component: web
