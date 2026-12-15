@@ -1,0 +1,111 @@
+# Pipeline "Deploy" — docs/pipeline.md (Seções 1–7)
+# Dispara ao fim do CI na main (só se verde) ou manualmente, informando o commit de uma imagem já
+# publicada (rollback). Não há rebuild: implanta a imagem <sha> que o CI publicou.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit (SHA completo, 40 caracteres) cuja imagem já está no registry"
+        required: true
+        type: string
+
+# SEC-001 + leitura de actions exigida pelo Azure/k8s-deploy (anotações do run)
+permissions:
+  contents: read
+  actions: read
+
+# um deploy por vez no cluster; um deploy em andamento nunca é cancelado (Seção 6)
+concurrency:
+  group: deploy-encontros-tech
+  cancel-in-progress: false
+
+env:
+  IMAGEM: docker.io/${{ vars.DOCKERHUB_USERNAME }}/encontros-tech
+  NAMESPACE: encontros-tech
+  SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.sha || github.event.workflow_run.head_sha }}
+
+jobs:
+  implantar:
+    name: implantar
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: producao
+    outputs:
+      lb_ip: ${{ steps.conferir.outputs.lb_ip }}
+    steps:
+      - name: Validar o commit e conferir a imagem no registry
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::SHA inválido: informe o hash completo de 40 caracteres"; exit 1; }
+          docker buildx imagetools inspect "$IMAGEM:$SHA" > /dev/null \
+            || { echo "::error::imagem $IMAGEM:$SHA não existe no registry"; exit 1; }
+
+      # manifests da mesma versão da imagem
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: Azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
+        with:
+          version: v1.37.2
+
+      # SEC-004: kubeconfig no secret do environment "producao"
+      - uses: Azure/k8s-set-context@5f008dfddbbc9df61ba40a7aaa912c6033ba62fc # v5.0.2
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+
+      # aplica k8s/ trocando a tag 0.1.0 pela do commit e espera o rollout.
+      # GATE-004: rollout concluído no prazo; maxUnavailable 0 mantém a versão anterior servindo.
+      - uses: Azure/k8s-deploy@bf1ec05e1d736ac4ac70bae889d3ec48c79e2213 # v7.0.1
+        with:
+          namespace: ${{ env.NAMESPACE }}
+          manifests: |
+            k8s/namespace.yaml
+            k8s/configmap.yaml
+            k8s/service.yaml
+            k8s/pdb.yaml
+            k8s/deployment.yaml
+          images: ${{ env.IMAGEM }}:${{ env.SHA }}
+          strategy: basic
+          pull-images: false
+          timeout: 5m
+
+      # GATE-004 / REQ-002: 2 de 2 réplicas prontas rodando a imagem do commit
+      - name: Conferir o Deployment
+        id: conferir
+        run: |
+          imagem=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o jsonpath='{.spec.template.spec.containers[0].image}')
+          prontas=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o jsonpath='{.status.readyReplicas}')
+          atualizadas=$(kubectl -n "$NAMESPACE" get deploy encontros-tech -o jsonpath='{.status.updatedReplicas}')
+          echo "imagem=$imagem prontas=$prontas atualizadas=$atualizadas"
+          [[ "$imagem" == "$IMAGEM:$SHA" ]] || { echo "::error::Deployment com imagem $imagem"; exit 1; }
+          [[ "$prontas" == "2" && "$atualizadas" == "2" ]] || { echo "::error::réplicas prontas/atualizadas: $prontas/$atualizadas (esperado 2/2)"; exit 1; }
+          lb_ip=$(kubectl -n "$NAMESPACE" get svc encontros-tech -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+          [[ -n "$lb_ip" ]] || { echo "::error::Service sem IP de Load Balancer"; exit 1; }
+          echo "lb_ip=$lb_ip" >> "$GITHUB_OUTPUT"
+
+  # REQ-003: o IP público responde HTTP 200 em / e em /api/events/
+  verificar:
+    name: verificar
+    needs: implantar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LB_IP: ${{ needs.implantar.outputs.lb_ip }}
+    steps:
+      - name: HTTP 200 no Load Balancer
+        run: |
+          for caminho in / /api/events/; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 10 --retry-delay 6 --retry-all-errors --max-time 10 \
+              --write-out "$caminho -> %{http_code}\n" "http://$LB_IP$caminho"
+          done

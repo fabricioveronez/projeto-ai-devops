@@ -1,14 +1,13 @@
-from flask import Blueprint, request, render_template, redirect, url_for, flash
-from sqlalchemy.orm import Session
-from typing import Optional
 import datetime
 import socket
 
+from flask import Blueprint, flash, redirect, render_template, request
+
+from core.database import get_db
+from core.logging import get_logger, log_business_event
+from schemas.event import EventCreate, EventUpdate
 from services import event_service
 from services.event_service import EventNotFoundError
-from core.database import get_db
-from schemas.event import EventCreate, EventUpdate
-from core.logging import get_logger, log_business_event
 
 logger = get_logger("page_router")
 bp = Blueprint('pages', __name__)
@@ -33,7 +32,7 @@ def list_events_page():
                                  current_search=search,
                                  server_name=socket.gethostname())
     except Exception as e:
-        logger.error(f"Erro ao carregar página de eventos: {str(e)}")
+        logger.error(f"Erro ao carregar página de eventos: {e!s}")
         return render_template("error.html", 
                              error_message="Erro ao carregar eventos",
                              server_name=socket.gethostname()), 500
@@ -102,11 +101,11 @@ def create_event_form():
             return redirect(f"/?created={created_event.id}&token={created_event.edit_token}")
             
     except ValueError as e:
-        logger.warning(f"Erro de validação no formulário: {str(e)}")
-        flash(f"Erro nos dados do formulário: {str(e)}", "error")
+        logger.warning(f"Erro de validação no formulário: {e!s}")
+        flash(f"Erro nos dados do formulário: {e!s}", "error")
         return redirect("/events/new")
     except Exception as e:
-        logger.error(f"Erro ao processar formulário de criação: {str(e)}")
+        logger.error(f"Erro ao processar formulário de criação: {e!s}")
         flash("Erro interno. Tente novamente.", "error")
         return redirect("/events/new")
 
@@ -147,10 +146,10 @@ def update_event_form(edit_token: str):
         flash("Evento não encontrado", "error")
         return redirect("/")
     except ValueError as e:
-        logger.warning(f"Erro de validação na edição: {str(e)}")
-        flash(f"Erro nos dados do formulário: {str(e)}", "error")
+        logger.warning(f"Erro de validação na edição: {e!s}")
+        flash(f"Erro nos dados do formulário: {e!s}", "error")
         return redirect(f"/events/edit/{edit_token}")
     except Exception as e:
-        logger.error(f"Erro ao processar formulário de edição: {str(e)}")
+        logger.error(f"Erro ao processar formulário de edição: {e!s}")
         flash("Erro interno. Tente novamente.", "error")
         return redirect(f"/events/edit/{edit_token}")

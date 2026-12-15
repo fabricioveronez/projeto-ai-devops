@@ -1,9 +1,10 @@
-from sqlalchemy.orm import Session
+
 from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from core.logging import get_logger, log_business_event, log_database_operation
 from models.event import Event
 from schemas.event import EventCreate, EventUpdate
-from typing import List, Optional
-from core.logging import get_logger, log_database_operation, log_business_event
 
 logger = get_logger("event_service")
 
@@ -39,11 +40,11 @@ def create_event(db: Session, event: EventCreate):
         return db_event
         
     except Exception as e:
-        logger.error(f"Erro ao criar evento: {str(e)}")
+        logger.error(f"Erro ao criar evento: {e!s}")
         db.rollback()
         raise
 
-def get_events(db: Session, skip: int = 0, limit: int = 100, search: Optional[str] = None):
+def get_events(db: Session, skip: int = 0, limit: int = 100, search: str | None = None):
     logger.debug(f"Buscando eventos: skip={skip}, limit={limit}, search={search}")
     
     try:
@@ -67,7 +68,7 @@ def get_events(db: Session, skip: int = 0, limit: int = 100, search: Optional[st
         return events
         
     except Exception as e:
-        logger.error(f"Erro ao buscar eventos: {str(e)}")
+        logger.error(f"Erro ao buscar eventos: {e!s}")
         raise
 
 def get_event_by_token(db: Session, edit_token: str):
@@ -86,7 +87,7 @@ def get_event_by_token(db: Session, edit_token: str):
     except EventNotFoundError:
         raise
     except Exception as e:
-        logger.error(f"Erro ao buscar evento por token: {str(e)}")
+        logger.error(f"Erro ao buscar evento por token: {e!s}")
         raise
 
 def get_event(db: Session, event_id: int):
@@ -105,7 +106,7 @@ def get_event(db: Session, event_id: int):
     except EventNotFoundError:
         raise
     except Exception as e:
-        logger.error(f"Erro ao buscar evento por ID: {str(e)}")
+        logger.error(f"Erro ao buscar evento por ID: {e!s}")
         raise
 
 def update_event(db: Session, edit_token: str, event_update: EventUpdate):
@@ -139,6 +140,6 @@ def update_event(db: Session, edit_token: str, event_update: EventUpdate):
         return db_event
         
     except Exception as e:
-        logger.error(f"Erro ao atualizar evento: {str(e)}")
+        logger.error(f"Erro ao atualizar evento: {e!s}")
         db.rollback()
         raise

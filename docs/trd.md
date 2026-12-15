@@ -171,7 +171,7 @@ src/
 
 ### Estilo de código
 
-- **Linter:** não configurado
+- **Linter:** Ruff (versão fixada no grupo `dev` do `pyproject.toml`); comando: `uv run ruff check`. Regras padrão; `BLE001` liberado só em `src/routers/` (handlers traduzem erro inesperado em HTTP 500)
 - **Formatter:** não configurado
 - **Convenções de nomenclatura:** snake_case para funções e módulos, PascalCase para classes (PEP 8)
 

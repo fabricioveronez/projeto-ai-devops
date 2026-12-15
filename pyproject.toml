@@ -22,10 +22,20 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest==8.3.4"]
+dev = ["pytest==8.3.4", "ruff==0.17.7"]
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+target-version = "py312"
+src = ["src"]
+# skills vendorizadas não são código da aplicação
+extend-exclude = [".agents", ".claude"]
+
+[tool.ruff.lint.per-file-ignores]
+# handlers de rota traduzem erro inesperado em HTTP 500 de propósito
+"src/routers/*" = ["BLE001"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
