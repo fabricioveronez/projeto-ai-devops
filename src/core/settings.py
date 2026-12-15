@@ -1,4 +1,5 @@
 import os
+
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 
@@ -16,7 +17,7 @@ class Settings(BaseSettings):
     PORT: int = int(os.getenv("PORT", "8000"))
     
     # Logging
-    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO" if not os.getenv("DEBUG", "False").lower() == "true" else "DEBUG")
+    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO" if os.getenv("DEBUG", "False").lower() != "true" else "DEBUG")
     LOG_FORMAT: str = os.getenv("LOG_FORMAT", "colored")  # colored | simple
     
     # Telemetry

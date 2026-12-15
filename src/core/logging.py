@@ -1,13 +1,13 @@
 import logging
 import sys
-from typing import Optional
+from typing import ClassVar
 
 
 class ColoredFormatter(logging.Formatter):
     """Formatter que adiciona cores aos logs para melhor visualização"""
     
     # Códigos de cores ANSI
-    COLORS = {
+    COLORS: ClassVar[dict[str, str]] = {
         'DEBUG': '\033[36m',      # Cyan
         'INFO': '\033[32m',       # Verde
         'WARNING': '\033[33m',    # Amarelo
@@ -78,7 +78,7 @@ def setup_logging(
     return logger
 
 
-def get_logger(name: Optional[str] = None) -> logging.Logger:
+def get_logger(name: str | None = None) -> logging.Logger:
     """
     Retorna um logger com o nome especificado
     
@@ -93,7 +93,7 @@ def get_logger(name: Optional[str] = None) -> logging.Logger:
     return logging.getLogger("encontros-tech")
 
 
-def log_request(logger: logging.Logger, method: str, path: str, status_code: int = None):
+def log_request(logger: logging.Logger, method: str, path: str, status_code: int | None = None):
     """
     Helper para logar requisições HTTP
     
@@ -109,7 +109,7 @@ def log_request(logger: logging.Logger, method: str, path: str, status_code: int
         logger.info(f"HTTP {method} {path}")
 
 
-def log_database_operation(logger: logging.Logger, operation: str, table: str, details: str = None):
+def log_database_operation(logger: logging.Logger, operation: str, table: str, details: str | None = None):
     """
     Helper para logar operações de banco de dados
     
@@ -125,7 +125,7 @@ def log_database_operation(logger: logging.Logger, operation: str, table: str, d
     logger.info(message)
 
 
-def log_business_event(logger: logging.Logger, event: str, details: dict = None):
+def log_business_event(logger: logging.Logger, event: str, details: dict | None = None):
     """
     Helper para logar eventos de negócio
     

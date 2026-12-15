@@ -1,11 +1,14 @@
 
-import pytest
-from unittest.mock import MagicMock
-from services.event_service import EventNotFoundError
-from services import event_service
-from schemas.event import EventCreate, EventUpdate
-from models.event import Event
 import datetime
+from unittest.mock import MagicMock
+
+import pytest
+
+from models.event import Event
+from schemas.event import EventCreate, EventUpdate
+from services import event_service
+from services.event_service import EventNotFoundError
+
 
 def test_create_event():
     # Arrange
@@ -82,8 +85,6 @@ def test_get_events_with_search_filter():
     # Mock the query chain with search filter
     mock_query = mock_db.query.return_value
     mock_filter = mock_query.filter.return_value
-    mock_order_by = mock_filter.order_by.return_value
-    mock_offset = mock_order_by.offset.return_value
     
     # Act
     event_service.get_events(db=mock_db, search="Python")

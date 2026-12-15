@@ -1,11 +1,12 @@
 import os
-from flask import Flask, request, g
-from prometheus_flask_exporter import PrometheusMetrics
 import time
 
+from flask import Flask, g, request
+from prometheus_flask_exporter import PrometheusMetrics
+
 from core.database import engine
+from core.logging import log_request, setup_logging
 from core.settings import settings
-from core.logging import setup_logging, get_logger, log_request
 from models import event as event_model
 
 # Configurar sistema de logging
@@ -53,6 +54,7 @@ def after_request(response):
 
 # Importar e registrar blueprints
 from routers import api_router, page_router
+
 app.register_blueprint(api_router.bp, url_prefix='/api/events')
 app.register_blueprint(page_router.bp)
 
