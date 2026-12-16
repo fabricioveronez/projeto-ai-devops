@@ -3,12 +3,17 @@ from flask import Blueprint, abort, jsonify, request
 
 from core.database import get_db
 from core.logging import get_logger, log_business_event
-from schemas.event import EventCreate, EventUpdate
+from schemas.event import Event, EventCreate, EventUpdate
 from services import event_service
 from services.event_service import EventNotFoundError
 
 logger = get_logger("api_router")
 bp = Blueprint('api', __name__)
+
+
+def _serializar(evento) -> dict:
+    """Converte o modelo do SQLAlchemy no schema da API, pronto para JSON."""
+    return Event.model_validate(evento).model_dump(mode="json")
 
 @bp.route("/", methods=['POST'])
 def create_event():
@@ -29,7 +34,7 @@ def create_event():
                 "method": "API"
             })
             
-            return jsonify(result.model_dump())
+            return jsonify(_serializar(result))
             
     except ValueError as e:
         logger.warning(f"Erro de validação na criação do evento: {e!s}")
@@ -58,7 +63,7 @@ def read_events():
                 "method": "API"
             })
             
-            return jsonify([event.model_dump() for event in events])
+            return jsonify([_serializar(event) for event in events])
             
     except Exception as e:
         logger.error(f"Erro ao listar eventos: {e!s}")
@@ -78,7 +83,7 @@ def get_event_by_token(edit_token: str):
                 "method": "API"
             })
             
-            return jsonify(result.model_dump())
+            return jsonify(_serializar(result))
             
     except EventNotFoundError:
         logger.warning(f"Evento não encontrado para token: {edit_token[:8]}...")
@@ -106,7 +111,7 @@ def update_event(edit_token: str):
                 "method": "API"
             })
             
-            return jsonify(result.model_dump())
+            return jsonify(_serializar(result))
             
     except EventNotFoundError:
         logger.warning(f"Evento não encontrado para atualização: {edit_token[:8]}...")
