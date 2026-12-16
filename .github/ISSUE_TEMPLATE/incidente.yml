@@ -1,0 +1,31 @@
+name: Incidente
+description: Algo está quebrado ou degradado no ambiente em execução
+title: "[incidente] "
+labels: ["incidente"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues deste tipo são tratadas pelo agente Hermes: ele investiga o cluster (só leitura) e o código,
+        comenta o diagnóstico aqui e, quando houver correção, abre um PR. O merge é sempre humano.
+  - type: textarea
+    id: sintoma
+    attributes:
+      label: Sintoma
+      description: O que está acontecendo? Mensagem de erro, rota afetada, comportamento observado.
+    validations:
+      required: true
+  - type: input
+    id: inicio
+    attributes:
+      label: Início
+      description: Quando começou (data/hora aproximada, ou "após o deploy X").
+    validations:
+      required: false
+  - type: textarea
+    id: impacto
+    attributes:
+      label: Impacto
+      description: Quem ou o que é afetado, e o quanto.
+    validations:
+      required: false

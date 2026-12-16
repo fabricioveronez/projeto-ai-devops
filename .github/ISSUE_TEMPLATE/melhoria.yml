@@ -1,0 +1,24 @@
+name: Melhoria
+description: Mudança ou evolução desejada na aplicação ou na infraestrutura
+title: "[melhoria] "
+labels: ["melhoria"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues deste tipo são tratadas pelo agente Hermes: ele implementa a mudança com testes e abre um PR.
+        O merge é sempre humano.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema ou motivação
+      description: O que hoje não atende, e por quê.
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Resultado esperado
+      description: Como saber que a melhoria está pronta (critério verificável).
+    validations:
+      required: true
