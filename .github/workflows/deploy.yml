@@ -42,6 +42,14 @@ jobs:
     outputs:
       lb_ip: ${{ steps.conferir.outputs.lb_ip }}
     steps:
+      # SEC-003: a consulta da tag também é autenticada. Anônima, ela cai no rate limit do Docker Hub
+      # (429/401) e o passo seguinte reporta, por engano, que a imagem não existe.
+      - name: Login no Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Validar o commit e conferir a imagem no registry
         run: |
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::SHA inválido: informe o hash completo de 40 caracteres"; exit 1; }
