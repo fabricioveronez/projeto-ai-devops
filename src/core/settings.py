@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     
     # Application
     APP_TITLE: str = os.getenv("APP_TITLE", "Encontros Tech")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")  # Fallback para desenvolvimento local
     DEBUG: bool = os.getenv("DEBUG", "False").lower() == "true"
     HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = int(os.getenv("PORT", "8000"))
