@@ -76,7 +76,7 @@
 
 body {
   font-family: var(--font-family);
-  background-color: var(--gray-50);
+  background-color: #bbd7ff;
   color: var(--gray-800);
   line-height: 1.6;
 }
@@ -91,7 +91,7 @@ body {
 
 /* Navbar Modernizada */
 .navbar-modern {
-  background: linear-gradient(135deg, #166534 0%, #14532d 100%);
+  background-color: #174a9c;
   box-shadow: var(--shadow-md);
   padding: var(--spacing-md) 0;
 }
@@ -109,7 +109,7 @@ body {
 
 /* Container Principal */
 .main-container {
-  background-color: var(--white);
+  background-color: #e5efff;
   border-radius: var(--border-radius-lg);
   box-shadow: var(--shadow-sm);
   margin-top: var(--spacing-xl);
@@ -635,7 +635,7 @@ body {
 @media (prefers-color-scheme: dark) {
   :root {
     /* Invertendo as cores para o modo escuro */
-    --gray-50: #0f172a;       /* Fundo principal escuro */
+    --gray-50: #0f172a;
     --gray-100: #1e293b;      /* Fundo de componentes */
     --gray-200: #334155;      /* Bordas e divisórias */
     --gray-300: #475569;      /* Texto de placeholder */
@@ -657,6 +657,14 @@ body {
     --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.25);
     --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.25);
     --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.25);
+  }
+
+  body {
+    background-color: #101f3d;
+  }
+
+  .main-container {
+    background-color: #172e52;
   }
 
   .btn-outline-modern {

@@ -1,16 +1,21 @@
 import re
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1]
+import pytest
+
+CSS = (Path(__file__).resolve().parents[1] / "static/css/style.css").read_text(
+    encoding="utf-8"
+)
 
 
-def test_shared_navigation_background_is_green():
-    css = (SRC / "static/css/style.css").read_text(encoding="utf-8")
-    background = re.search(r"\.navbar-modern\s*\{\s*background:\s*([^;]+);", css)
-    assert background is not None, "Missing shared navigation background"
+@pytest.mark.parametrize("selector", ["body", ".main-container", ".navbar-modern"])
+def test_shared_page_surfaces_have_a_solid_blue_background(selector):
+    rule = re.search(rf"^{re.escape(selector)}\s*\{{([^}}]+)\}}", CSS, re.MULTILINE)
+    assert rule is not None
+    background = re.search(r"\bbackground(?:-color)?:\s*([^;]+);", rule[1])
+    assert background is not None
 
-    colors = re.findall(r"#([0-9a-fA-F]{6})\b", background[1])
-    assert len(colors) == 2, f"Expected two green gradient stops, got {background[1]}"
-    for color in colors:
-        red, green, blue = bytes.fromhex(color)
-        assert green > max(red, blue), f"#{color} is not green"
+    color = re.fullmatch(r"#([0-9a-fA-F]{6})", background[1].strip())
+    assert color is not None, f"Expected a solid color, got {background[1]}"
+    red, green, blue = bytes.fromhex(color[1])
+    assert blue > max(red, green), f"{background[1]} is not blue"
