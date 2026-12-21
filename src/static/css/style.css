@@ -91,7 +91,7 @@ body {
 
 /* Navbar Modernizada */
 .navbar-modern {
-  background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+  background: linear-gradient(135deg, #166534 0%, #14532d 100%);
   box-shadow: var(--shadow-md);
   padding: var(--spacing-md) 0;
 }
@@ -99,12 +99,12 @@ body {
 .navbar-modern .navbar-brand {
   font-weight: 700;
   font-size: var(--font-size-xl);
-  color: var(--white) !important;
+  color: #ffffff !important;
   text-decoration: none;
 }
 
 .navbar-modern .navbar-brand:hover {
-  color: var(--gray-100) !important;
+  color: #f1f5f9 !important;
 }
 
 /* Container Principal */
