@@ -6,6 +6,7 @@
 >
 > **Origem:** brainstorm de arquitetura de deploy de 2026-12-14 (Kubernetes na DigitalOcean).
 > **Contexto:** projeto **didático**, sem objetivo de produção — economia é restrição declarada.
+> **Resolvido em 2026-12-21:** a trusted source `k8s` cobre os IPs de pods VPC-native (pod conectou ao host privado do Postgres).
 > **Escopo desta versão:** definição de arquitetura de deploy. Fora de escopo: provisionamento dos
 > recursos (feito via CLI `doctl`, fora desta especificação), IaC, CI/CD e coleta de métricas.
 
@@ -16,7 +17,7 @@
 | Dimensão | Valor |
 |---|---|
 | Linguagem principal | Python `>=3.12,<3.14` (`.python-version`: 3.12) |
-| Runtime / plataforma | Contêiner Linux em Kubernetes — **DOKS 1.37** (`1.37.2-do.2`), região **nyc1** |
+| Runtime / plataforma | Contêiner Linux em Kubernetes — **DOKS 1.37** (`1.37.2-do.3`), região **nyc1** |
 | Framework principal | Flask 3.0 servido por gunicorn 21.2; SQLAlchemy 2.0 + psycopg2 |
 | Banco de dados | **PostgreSQL 18** gerenciado pela DigitalOcean (Managed Databases), nó único |
 | Ferramentas de build | Imagem de contêiner (Dockerfile ainda inexistente no repositório) |
@@ -77,10 +78,10 @@ flowchart TB
 | Região | `nyc1` para todos os recursos (a VPC é regional; cluster e banco obrigatoriamente juntos). DOKS e Postgres disponíveis em nyc1 *(Verificado — `doctl`, 2026-12-14)* | Decidido |
 | VPC | **Dedicada e exclusiva** ao cluster e ao banco | Decidido |
 | Faixas de pods e Services | **Atribuídas pela DigitalOcean no provisionamento**; a spec não fixa faixa nem tamanho. `--cluster-subnet`/`--service-subnet` são opcionais no `doctl`; o cluster entra na VPC via `--vpc-uuid` *(Verificado — `doctl kubernetes cluster create --help`, 2026-12-14)*. As faixas **não podem ser ampliadas depois** *(Verificado — docs DigitalOcean via Context7, 2026-12-14)* | Decidido |
-| Cluster | DOKS, **2 worker nodes**, control plane **sem HA** (economia) | 2+ nós Decidido; quantidade exata e "sem HA" Inferidos |
+| Cluster | DOKS `encontros-tech`, **2 worker nodes** `s-2vcpu-2gb` (pool `pool-app`), control plane **sem HA**, sem auto-upgrade (economia). Provisionado via `doctl` em 2026-12-21 | Decidido |
 | Aplicação | Deployment com **2 réplicas** distribuídas entre os nós; atualização por **rolling update** padrão | Inferido |
 | Exposição | Service `type: LoadBalancer`, HTTP pelo IP, sem Ingress/domínio/TLS — [ADR 001](adrs/001-exposicao-via-service-loadbalancer-http.md) | Decidido |
-| Banco | Postgres gerenciado, **nó único** (sem standby, por economia); acesso **somente pelo cluster** via endereço privado — [ADR 002](adrs/002-postgres-acessivel-apenas-pelo-cluster.md) | Decidido |
+| Banco | Postgres 18 gerenciado `encontros-tech-db`, **nó único** `db-s-1vcpu-1gb` (sem standby, por economia), database `encontros`, usuário `encontros_app` (dono do database). Provisionado via `doctl` em 2026-12-21; acesso **somente pelo cluster** via endereço privado — [ADR 002](adrs/002-postgres-acessivel-apenas-pelo-cluster.md) | Decidido |
 | Schema | `create_all()` no startup de cada processo, sem Job de migration — [ADR 003](adrs/003-schema-criado-pela-aplicacao-no-startup.md) | Decidido |
 | Configuração | Variáveis de ambiente; `DATABASE_URL` (endereço privado + `?sslmode=require`) e `SECRET_KEY` entregues por **Secret** do Kubernetes, criado no provisionamento | Inferido |
 | Sistema de arquivos | `emptyDir` montado em `/tmp` para `PROMETHEUS_MULTIPROC_DIR` (a app escreve ali no startup, mesmo sem coleta de métricas) | Inferido |
@@ -127,9 +128,8 @@ src/
 
 | Pendência | Motivo | O que destrava |
 |---|---|---|
-| Regra `k8s` cobre IPs de pods VPC-native? | Documentação não explicita | Testar conexão de um pod no primeiro deploy; se falhar, adicionar a faixa de pods como trusted source |
 | Endpoint de health para probes | Não existe; a rota `/` consulta o banco (liveness nela reiniciaria pods quando o banco cair) | Decidir entre criar `/health` na app ou usar probe TCP |
-| Conexões vs. limite do plano do banco | 2 réplicas × workers do gunicorn × até 15 conexões por processo (pool padrão do SQLAlchemy — a confirmar) | Definir plano do banco e número de workers |
+| Conexões vs. limite do plano do banco | Plano `db-s-1vcpu-1gb` (limite baixo de conexões); 2 réplicas × 2 workers × até 15 conexões por processo (pool padrão do SQLAlchemy — a confirmar) pode exceder sob carga | Medir conexões abertas; reduzir `pool_size` ou subir o plano se necessário |
 | `SECRET_KEY` fixa no código (`src/main.py`) | Credencial hardcoded | Ler de variável de ambiente (entregue por Secret) |
 | Backup e retenção do banco | Não discutido; adota-se o padrão da DigitalOcean, retenção não verificada | Verificar a política padrão de backup do Managed Postgres |
 
