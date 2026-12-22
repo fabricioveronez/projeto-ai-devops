@@ -49,21 +49,13 @@ spec:
               app.kubernetes.io/component: web
       containers:
         - name: encontros-tech
-          image: docker.io/fabricioveronez/encontros-tech:0.1.0
+          image: docker.io/fabricioveronez/enconttech:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8000
               protocol: TCP
-          envFrom:
-            - configMapRef:
-                name: encontros-tech-config
           env:
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: encontros-tech-secrets
-                  key: database-url
             # a app ainda não lê SECRET_KEY (hardcoded em src/main.py — pendência do TRD)
             - name: SECRET_KEY
               valueFrom:
